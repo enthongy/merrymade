@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import AsciiBox from '../components/AsciiBox.jsx';
 import Blueprint from '../components/Blueprint.jsx';
+import SantaMission from '../components/SantaMission.jsx';
 import Loading from '../components/Loading.jsx';
 import Host from '../components/Host.jsx';
+import Field from '../components/Field.jsx';
 import { watchGroup } from '../lib/session.js';
 import { api } from '../lib/api.js';
 
@@ -10,6 +12,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const [state, setState] = useState({ loading: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [exclusions, setExclusions] = useState('');
 
   useEffect(() => {
     const unsub = watchGroup(code, (data) => setState({ loading: false, ...data }));
@@ -33,11 +36,17 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const me = members.find((m) => m.uid === uid);
   const isOwner = me?.owner || group.ownerId === uid;
   const locked = group.status === 'drawn';
+
   async function lockGroup() {
     setBusy(true);
     setError(null);
     try {
-      await api('lock', { code });
+      // Optional exclusions "alice-bob, carol-dave" before the santa draw.
+      const pairs = exclusions
+        .split(',')
+        .map((s) => s.trim().split('-').map((p) => p.trim()))
+        .filter((p) => p.length === 2 && p[0] && p[1]);
+      await api('santa/draw', { code, exclusions: pairs });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -50,7 +59,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
       <Host
         line={
           locked
-            ? 'the draw is done! gifting assignments are sealed. ho ho ho.'
+            ? 'the draw is done! check your secret mission below. ho ho ho.'
             : members.length === 1
               ? 'you made a group! share the invite code below with friends.'
               : `${members.length} elves in the lobby. waiting for everyone...`
@@ -84,14 +93,24 @@ export default function LobbyPage({ code, uid, onLeft }) {
 
       {isOwner && !locked && (
         <AsciiBox title="owner controls">
-          <p>lock the group to start the secret santa draw. no more joins after locking.</p>
+          <p>run the secret santa draw (needs 3+ members). no more joins after.</p>
+          {members.length >= 3 && (
+            <Field
+              label="exclusions (optional): nickname-nickname, ..."
+              value={exclusions}
+              onChange={(e) => setExclusions(e.target.value)}
+              placeholder="alice-bob, carol-dave"
+              maxLength={100}
+            />
+          )}
           <button className="btn btn--red" onClick={lockGroup} disabled={busy}>
-            {busy ? 'locking' : 'lock group + draw'}
+            {busy ? 'drawing' : `lock group + draw (${members.length} members)`}
           </button>
           {error && <p className="error">error&gt; {error}</p>}
         </AsciiBox>
       )}
 
-      {locked && <p className="loading">secret santa: milestone 4<span className="cursor" /></p>}    </>
+      {locked && <SantaMission code={code} uid={uid} budget={group.budget} />}
+    </>
   );
 }

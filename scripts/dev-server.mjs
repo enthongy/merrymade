@@ -20,6 +20,8 @@ for (const [k, v] of Object.entries(env)) {
 
 const PORT = 3001;
 const routes = {
+  'santa/draw': () => import(new URL('../api/santa/draw.js', import.meta.url).href),
+  'santa/suggestions': () => import(new URL('../api/santa/suggestions.js', import.meta.url).href),
   groups: () => import(new URL('../api/groups.js', import.meta.url).href),
   join: () => import(new URL('../api/join.js', import.meta.url).href),
   lock: () => import(new URL('../api/lock.js', import.meta.url).href),
@@ -29,7 +31,7 @@ const routes = {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  const name = url.pathname.replace(/^\/api\//, '').split('/')[0];
+  const name = url.pathname.replace(/^\/api\//, '');
   const loader = routes[name];
   if (!loader) {
     res.writeHead(404, { 'content-type': 'application/json' });
