@@ -78,6 +78,26 @@ service cloud.firestore {
             && !request.resource.data.keys().hasAny(['points', 'rank']);
           allow delete: if false;
         }
+
+        // Votes: own doc only, must contain forUid; scoring validates in code.
+        match /votes/{voterUid} {
+          allow read: if isMember(code);
+          allow create, update: if isMember(code)
+            && request.auth.uid == voterUid
+            && request.resource.data.forUid is string;
+          allow delete: if false;
+        }
+      }
+
+      // ---- leaderboard + announcement ----
+      // Written server-side (Admin SDK) after each round closes.
+      match /leaderboard/{doc} {
+        allow read: if isMember(code);
+        allow write: if false;
+      }
+      match /announcement/{doc} {
+        allow read: if isMember(code);
+        allow write: if false;
       }
 
       // ---- recap ----

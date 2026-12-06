@@ -1,0 +1,236 @@
+import { useEffect, useState } from 'react';
+import { onSnapshot, doc, collection, setDoc, serverTimestamp } from 'firebase/firestore';
+import AsciiBox from './AsciiBox.jsx';
+import Loading from './Loading.jsx';
+import Field from './Field.jsx';
+import { db } from '../lib/firebase.js';
+import { api } from '../lib/api.js';
+
+// Christmas Chaos: rounds from the blueprint, submissions, peer voting,
+// code-computed leaderboard (realtime), AI winner announcement.
+// Round doc statuses: (missing) -> 'open' -> 'closed'.
+export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
+  const [rounds, setRounds] = useState(undefined); // undefined = loading
+  const [standings, setStandings] = useState(null);
+  const [announcement, setAnnouncement] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [answers, setAnswers] = useState({}); // n -> text
+  const [votes, setVotes] = useState({}); // n -> forUid
+
+  useEffect(() => {
+    if (!code) return undefined;
+    const unsubs = [1, 2, 3].map((n) =>
+      onSnapshot(
+        doc(db, 'groups', code, 'chaos', String(n)),
+        (snap) => {
+          setRounds((prev) => {
+            const next = { ...(prev ?? {}), [n]: snap.exists() ? snap.data() : null };
+            return next;
+          });
+        },
+        () => setRounds((prev) => ({ ...(prev ?? {}), [n]: null }))
+      )
+    );
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'groups', code, 'leaderboard', 'doc'),
+        (snap) => setStandings(snap.exists() ? snap.data().standings : null),
+        () => setStandings(null)
+      )
+    );
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'groups', code, 'announcement', 'doc'),
+        (snap) => setAnnouncement(snap.exists() ? snap.data() : null),
+        () => setAnnouncement(null)
+      )
+    );
+    return () => unsubs.forEach((u) => u());
+  }, [code]);
+
+  if (rounds === undefined) return <Loading text="checking chaos rounds" />;
+
+  if (!hasBlueprint) {
+    return (
+      <AsciiBox title="christmas chaos">
+        <p className="loading">chaos needs a blueprint with challenges first<span className="cursor" /></p>
+      </AsciiBox>
+    );
+  }
+
+  const nickByUid = new Map(members.map((m) => [m.uid, m.nickname]));
+  const anyOpen = Object.values(rounds).some((r) => r?.status === 'open');
+  const allClosed = [1, 2, 3].every((n) => rounds[n]?.status === 'closed');
+
+  async function startRound(n) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api('chaos/start', { code, n });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function closeRound(n) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api('chaos/close', { code, n });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAnswer(n) {
+    setBusy(true);
+    setError(null);
+    try {
+      await setDoc(doc(db, 'groups', code, 'chaos', String(n), 'submissions', uid), {
+        uid,
+        answer: (answers[n] ?? '').slice(0, 200),
+        submittedAt: Date.now(),
+      });
+      setAnswers((a) => ({ ...a, [n]: '' }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function vote(n, forUid) {
+    setBusy(true);
+    setError(null);
+    try {
+      await setDoc(doc(db, 'groups', code, 'chaos', String(n), 'votes', uid), {
+        forUid,
+        votedAt: Date.now(),
+      });
+      setVotes((v) => ({ ...v, [n]: forUid }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function announce() {
+    setBusy(true);
+    setError(null);
+    try {
+      // announce() writes server-side; the realtime listener picks it up.
+      await api('chaos/announce', { code });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <AsciiBox title="christmas chaos">
+        {[1, 2, 3].map((n) => {
+          const round = rounds[n];
+          if (!round) {
+            return isOwner ? (
+              <p key={n}>
+                <button className="btn" onClick={() => startRound(n)} disabled={busy}>
+                  start round {n}
+                </button>
+              </p>
+            ) : (
+              <p key={n} className="loading">round {n}: not started yet</p>
+            );
+          }
+          const open = round.status === 'open';
+          const myVote = votes[n];
+          return (
+            <div key={n} className="round">
+              <p>
+                <span className="accent-gold">round {n} [{round.type}]</span> {round.title}{' '}
+                ({round.status})
+              </p>
+              <p className="loading">{round.description}</p>
+              {open && (
+                <>
+                  <Field
+                    label={`your answer (max 200 chars)`}
+                    value={answers[n] ?? ''}
+                    onChange={(e) => setAnswers((a) => ({ ...a, [n]: e.target.value }))}
+                    maxLength={200}
+                    placeholder="your most chaotic entry..."
+                  />
+                  <button className="btn" onClick={() => submitAnswer(n)} disabled={busy || !(answers[n] ?? '').trim()}>
+                    submit answer
+                  </button>
+                  {isOwner && (
+                    <button className="btn btn--red" onClick={() => closeRound(n)} disabled={busy}>
+                      close round {n} + score
+                    </button>
+                  )}
+                </>
+              )}
+              {!open && (
+                <>
+                  <p className="loading">voting: pick your favourite (not your own)</p>
+                  {members
+                    .filter((m) => m.uid !== uid)
+                    .map((m) => (
+                      <button
+                        key={m.uid}
+                        className="btn"
+                        onClick={() => vote(n, m.uid)}
+                        disabled={busy || myVote === m.uid}
+                      >
+                        vote {myVote === m.uid ? '[x] ' : ''}{m.nickname}
+                      </button>
+                    ))}
+                  {myVote && <p className="loading">your vote is locked in</p>}
+                </>
+              )}
+            </div>
+          );
+        })}
+        {error && <p className="error">error&gt; {error}</p>}
+      </AsciiBox>
+
+      <AsciiBox title="leaderboard">
+        {standings ? (
+          standings.map((s, i) => (
+            <p key={s.memberUid}>
+              {i + 1}. {nickByUid.get(s.memberUid) ?? '??'} — {s.points} pts
+            </p>
+          ))
+        ) : (
+          <p className="loading">no scores yet... close a round<span className="cursor" /></p>
+        )}
+        {isOwner && allClosed && (
+          <button className="btn" onClick={announce} disabled={busy}>
+            {busy ? 'consulting the elves' : announcement ? 're-roll announcement' : 'announce winners'}
+          </button>
+        )}
+      </AsciiBox>
+
+      {announcement && (
+        <AsciiBox title="the host announces">
+          {announcement.lines.map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
+          <h3>awards</h3>
+          {announcement.awards.map((a) => (
+            <p key={a.member}>
+              <span className="accent-gold">{a.member}</span> — “{a.title}”
+            </p>
+          ))}
+        </AsciiBox>
+      )}
+    </>
+  );
+}

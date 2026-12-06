@@ -27,6 +27,9 @@ const routes = {
   lock: () => import(new URL('../api/lock.js', import.meta.url).href),
   status: () => import(new URL('../api/status.js', import.meta.url).href),
   blueprint: () => import(new URL('../api/blueprint.js', import.meta.url).href),
+  'chaos/start': () => import(new URL('../api/chaos/start.js', import.meta.url).href),
+  'chaos/close': () => import(new URL('../api/chaos/close.js', import.meta.url).href),
+  'chaos/announce': () => import(new URL('../api/chaos/announce.js', import.meta.url).href),
 };
 
 const server = createServer(async (req, res) => {

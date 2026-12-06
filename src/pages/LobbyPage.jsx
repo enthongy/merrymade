@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import AsciiBox from '../components/AsciiBox.jsx';
 import Blueprint from '../components/Blueprint.jsx';
 import SantaMission from '../components/SantaMission.jsx';
+import Chaos from '../components/Chaos.jsx';
+import { watchGroup, watchBlueprint } from '../lib/session.js';
 import Loading from '../components/Loading.jsx';
 import Host from '../components/Host.jsx';
 import Field from '../components/Field.jsx';
-import { watchGroup } from '../lib/session.js';
 import { api } from '../lib/api.js';
 
 export default function LobbyPage({ code, uid, onLeft }) {
@@ -16,6 +17,12 @@ export default function LobbyPage({ code, uid, onLeft }) {
 
   useEffect(() => {
     const unsub = watchGroup(code, (data) => setState({ loading: false, ...data }));
+    return unsub;
+  }, [code]);
+
+  const [hasBlueprint, setHasBlueprint] = useState(false);
+  useEffect(() => {
+    const unsub = watchBlueprint(code, (bp) => setHasBlueprint(Boolean(bp)));
     return unsub;
   }, [code]);
 
@@ -111,6 +118,8 @@ export default function LobbyPage({ code, uid, onLeft }) {
       )}
 
       {locked && <SantaMission code={code} uid={uid} budget={group.budget} />}
+
+      <Chaos code={code} uid={uid} members={members} isOwner={isOwner} hasBlueprint={hasBlueprint} />
     </>
   );
 }
