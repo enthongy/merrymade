@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// MERRYMADE Firestore security rules.
+// Paste into Firebase Console -> Firestore -> Rules -> Publish.
+// All privileged writes (groups, santa, blueprint, chaos rounds, recap)
+// happen in /api serverless functions via the Admin SDK, which bypasses
+// these rules. Clients may only: read their group's data as members,
+// create their own member doc (join), and submit their own chaos answers.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers ----
+    // Rule-side get() bypasses other allow rules, so these work even when
+    // the caller cannot directly read the group doc.
+    function groupDoc(code) {
+      return get(/databases/$(database)/documents/groups/$(code)).data;
+    }
+    function isMember(code) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/groups/$(code)/members/$(request.auth.uid));
+    }
+    function isUnlocked(code) {
+      return !('santaDrawn' in groupDoc(code));
+    }
+
+    // ---- groups/{inviteCode} ----
+    // get() only by members; listing/querying all groups is denied.
+    match /groups/{code} {
+      allow get: if isMember(code);
+      allow list: if false;
+      allow write: if false;
+
+      // ---- members/{uid} ----
+      // Readable by signed-in members of the group only.
+      // A user may create only their OWN doc, only before the santa draw
+      // (join lock), and only with their own uid in the payload.
+      match /members/{uid} {
+        allow read: if isMember(code);
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.uid == request.auth.uid
+          && isUnlocked(code);
+        allow update, delete: if false;
+      }
+
+      // ---- santa/{giverUid} ----
+      // Readable ONLY by the giver themself; never client-writable.
+      match /santa/{giverUid} {
+        allow read: if request.auth != null && request.auth.uid == giverUid;
+        allow write: if false;
+      }
+
+      // ---- blueprint ----
+      match /blueprint {
+        allow read: if isMember(code);
+        allow write: if false;
+      }
+
+      // ---- chaos/{roundId} ----
+      match /chaos/{roundId} {
+        allow read: if isMember(code);
+        allow write: if false;
+
+        // Submissions: own doc, answer text only, no points/rank fields.
+        match /submissions/{uid} {
+          allow read: if isMember(code);
+          allow create, update: if isMember(code)
+            && request.auth.uid == uid
+            && request.resource.data.uid == request.auth.uid
+            && !request.resource.data.keys().hasAny(['points', 'rank']);
+          allow delete: if false;
+        }
+      }
+
+      // ---- recap ----
+      match /recap {
+        allow read: if isMember(code);
+        allow write: if false;
+      }
+    }
+  }
+}
