@@ -47,3 +47,11 @@ export function watchAuth(cb) {
   }
   return onAuthStateChanged(auth, cb);
 }
+
+// Demo affordance: start a fresh anonymous identity (for testing multi-user
+// flows on one device). Real auth, no fake data.
+export async function signOutAndSignIn() {
+  await auth.signOut();
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}

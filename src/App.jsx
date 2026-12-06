@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AsciiBox from './components/AsciiBox.jsx';
 import Host from './components/Host.jsx';
+import Loading from './components/Loading.jsx';
 import Snow from './components/Snow.jsx';
+import HomePage from './pages/HomePage.jsx';
+import LobbyPage from './pages/LobbyPage.jsx';
 import { TREE } from './constants/art.js';
-import { ensureAuth, initError } from './lib/firebase.js';
+import { ensureAuth, initError, auth, signOutAndSignIn } from './lib/firebase.js';
 
 const CHARS = ['*', 'o'];
 
 export default function App() {
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem('mm-theme') ?? 'green'
-  );
+  const [theme, setTheme] = useState(() => localStorage.getItem('mm-theme') ?? 'green');
   const [authState, setAuthState] = useState('loading');
   const [authError, setAuthError] = useState(null);
+  const [uid, setUid] = useState(null);
+  const [page, setPage] = useState('loading'); // 'loading' | 'home' | 'lobby'
+  const [groupCode, setGroupCode] = useState(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -25,13 +29,58 @@ export default function App() {
       setAuthError(initError);
       return;
     }
+    let cancelled = false;
     ensureAuth()
-      .then(() => setAuthState('ok'))
+      .then(async (user) => {
+        if (cancelled) return;
+        setUid(user.uid);
+        setAuthState('ok');
+        // Resolve existing membership so a returning user sees their group.
+        const token = await user.getIdToken();
+        const res = await fetch('/api/status', {
+          headers: { authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (data.ok && data.code) {
+          setGroupCode(data.code);
+          setPage('lobby');
+        } else {
+          setPage('home');
+        }
+      })
       .catch((e) => {
+        if (cancelled) return;
         setAuthState('error');
         setAuthError(e?.message ?? 'unknown error');
+        setPage('home');
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const onJoined = useCallback((code) => {
+    setGroupCode(code);
+    setPage('lobby');
+  }, []);
+
+  // Dev-only: fresh anonymous identity, then re-resolve membership.
+  async function switchSession() {
+    setPage('loading');
+    const user = await signOutAndSignIn();
+    setUid(user.uid);
+    const token = await user.getIdToken();
+    const res = await fetch('/api/status', { headers: { authorization: `Bearer ${token}` } });
+    const data = await res.json().catch(() => ({}));
+    if (data.ok && data.code) {
+      setGroupCode(data.code);
+      setPage('lobby');
+    } else {
+      setGroupCode(null);
+      setPage('home');
+    }
+  }
 
   return (
     <>
@@ -39,9 +88,14 @@ export default function App() {
       <div className="app">
         <div className="topbar">
           <span>merrymade v0.1</span>
-          <button onClick={() => setTheme(theme === 'green' ? 'paper' : 'green')}>
-            [ theme: {theme === 'green' ? 'terminal' : 'paper'} ]
-          </button>
+          <div>
+            {import.meta.env.DEV && (
+              <button onClick={switchSession}>[ new session ]</button>
+            )}
+            <button onClick={() => setTheme(theme === 'green' ? 'paper' : 'green')}>
+              [ theme: {theme === 'green' ? 'terminal' : 'paper'} ]
+            </button>
+          </div>
         </div>
 
         <header className="hero">
@@ -50,26 +104,23 @@ export default function App() {
           <p>your ASCII AI christmas host</p>
         </header>
 
-        <Host
-          line={
-            authState === 'loading'
-              ? 'booting host, signing you in...'
-              : authState === 'error'
-                ? 'connection to the north pole failed. check config.'
-                : 'ho ho hello! i am your party host. make a group or join one to begin.'
-          }
-        />
+        {authState === 'error' && <p className="error">error&gt; {authError}</p>}
 
-        {authError && <p className="error">error&gt; {authError}</p>}
+        {page === 'loading' && <Loading text="booting host, signing you in" />}
 
-        <AsciiBox title="status">
-          <p>
-            auth: {authState === 'ok' ? 'signed in (anonymous)' : authState}
-            <span className="cursor" />
-          </p>
-          <p>groups: coming in milestone 2</p>
-          <p>ai blueprint: milestone 3</p>
-        </AsciiBox>
+        {page === 'home' && (
+          authState === 'error' ? (
+            <AsciiBox title="status">
+              <p className="error">auth failed. check the firebase config.</p>
+            </AsciiBox>
+          ) : (
+            <HomePage onDone={onJoined} />
+          )
+        )}
+
+        {page === 'lobby' && groupCode && uid && (
+          <LobbyPage code={groupCode} uid={uid} />
+        )}
 
         <footer className="footer">
           <p>

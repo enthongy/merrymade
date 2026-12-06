@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 .env.local
 *.firebase-service-account.json
+.local-api-db.json
+.vercel/
