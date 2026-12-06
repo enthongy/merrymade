@@ -170,11 +170,16 @@ export default function MusicPlayer() {
     return Math.floor(Math.random() * TRACKS.length);
   }
 
-  // --- volume ---
+  // --- volume: 16 discrete steps (classic segmented bar) ---
+  const STEPS = 16;
+  const step = Math.round(volume * STEPS);
   function changeVolume(v) {
     setVolume(v);
     localStorage.setItem(VOLUME_KEY, String(v));
     if (gainRef.current) gainRef.current.gain.value = v;
+  }
+  function setStep(s) {
+    changeVolume(Math.min(Math.max(s, 0), STEPS) / STEPS);
   }
 
   // --- pause when tab hidden ---
@@ -204,17 +209,40 @@ export default function MusicPlayer() {
       </button>
       {on && (
         <>
-          <label className="music-volume">
-            vol
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
-              value={volume}
-              onChange={(e) => changeVolume(Number(e.target.value))}
-            />
-          </label>
+          <div className="music-volume" role="group" aria-label="volume">
+            <button
+              className="music-step"
+              onClick={() => setStep(step - 1)}
+              aria-label="volume down"
+              title="volume down"
+            >
+              &minus;
+            </button>
+            <button
+              className="music-bar"
+              onClick={() => setStep(step >= STEPS ? 0 : step + 1)}
+              aria-label={`volume ${step} of ${STEPS}`}
+              title={`${step}/${STEPS} — click to cycle`}
+            >
+              <span className="music-bar-text" aria-hidden="true">
+                {'[ '}
+                {Array.from({ length: STEPS }, (_, i) => (
+                  <span key={i} className={i < step ? 'seg on' : 'seg off'}>
+                    {i < step ? '■' : '□'}
+                  </span>
+                ))}
+                {' ]'}
+              </span>
+            </button>
+            <button
+              className="music-step"
+              onClick={() => setStep(step + 1)}
+              aria-label="volume up"
+              title="volume up"
+            >
+              +
+            </button>
+          </div>
           <span className="now-playing">♪ now playing: {trackName} (8-bit)</span>
         </>
       )}
