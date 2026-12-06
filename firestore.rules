@@ -59,7 +59,10 @@ service cloud.firestore {
       }
 
       // ---- blueprint ----
-      match /blueprint {
+      // NOTE: {doc} wildcard is required -- the document lives at
+      // groups/{code}/blueprint/{docId}; a bare match /blueprint never
+      // matches a document read.
+      match /blueprint/{doc} {
         allow read: if isMember(code);
         allow write: if false;
       }

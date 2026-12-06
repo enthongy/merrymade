@@ -3,6 +3,7 @@ import AsciiBox from '../components/AsciiBox.jsx';
 import Blueprint from '../components/Blueprint.jsx';
 import SantaMission from '../components/SantaMission.jsx';
 import Chaos from '../components/Chaos.jsx';
+import RecapPage from './RecapPage.jsx';
 import { watchGroup, watchBlueprint } from '../lib/session.js';
 import Loading from '../components/Loading.jsx';
 import Host from '../components/Host.jsx';
@@ -14,6 +15,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [exclusions, setExclusions] = useState('');
+  const [page, setPage] = useState('lobby');
 
   useEffect(() => {
     const unsub = watchGroup(code, (data) => setState({ loading: false, ...data }));
@@ -120,6 +122,17 @@ export default function LobbyPage({ code, uid, onLeft }) {
       {locked && <SantaMission code={code} uid={uid} budget={group.budget} />}
 
       <Chaos code={code} uid={uid} members={members} isOwner={isOwner} hasBlueprint={hasBlueprint} />
+
+      <AsciiBox title="recap">
+        <p className="loading">want the highlights reel?<span className="cursor" /></p>
+        <button className="btn" onClick={() => setPage('recap')}>
+          open the christmas recap
+        </button>
+      </AsciiBox>
+
+      {page === 'recap' && (
+        <RecapPage code={code} group={group} members={members} onBackToLobby={() => setPage('lobby')} />
+      )}
     </>
   );
 }

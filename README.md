@@ -1,80 +1,116 @@
 # MERRYMADE
 
 A retro ASCII-art AI Christmas host for friend groups: create a group, friends
-join with an invite code, then an AI host plans the party, runs Secret Santa,
-and hosts a chaos challenge game.
+join with an invite code, then the AI host plans the party (blueprint), runs
+Secret Santa, hosts the Christmas Chaos challenge game, and delivers a recap.
+
+**Live: https://merrymade-kgmo.vercel.app/**
 
 ## Stack
 
 - React + Vite frontend, plain CSS, terminal/ASCII styling
 - Vercel serverless functions in `/api` (Node)
-- Firebase Firestore + Anonymous Auth
+- Firebase Firestore + Anonymous Auth (no signup friction — just a nickname)
 - ILMU AI (called only from serverless functions; key lives in Vercel env vars)
 
-## Local development
+## How to use
+
+1. Open the live URL. You're signed in anonymously.
+2. **Create group** — name, event date, gift budget → you get an invite code
+   like `NOEL-4K7Q`.
+3. Share the code; friends **join with code** + nickname, interests, wishlist,
+   food preference. The lobby shows everyone in realtime.
+4. Owner generates the **AI blueprint** (schedule, potluck, 3 challenges,
+   special recommendation). Regenerating is rate-limited (1/min).
+5. Owner runs the **Secret Santa draw** (3+ members; optional exclusions like
+   `alice-bob`). Everyone privately reveals their own mission — nobody,
+   including the owner, can see others' assignments. Per-member AI gift ideas
+   are one tap away (labelled *suggestions, not purchases*).
+6. Owner starts the **Christmas Chaos rounds** one at a time; members submit
+   answers; owner closes each round; everyone votes for a favourite (not
+   self). Scoring is computed server-side: +10 per submission, +5 per vote.
+7. Owner triggers the **AI announcement** (funny lines + an award per member).
+8. **Christmas Recap** page: winner, awards, plan title, member list, and a
+   share link. Music toggle (`♪ MUSIC`) plays public-domain carols as 8-bit
+   chiptune — no copyrighted recordings.
+
+## Setup for development
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the VITE_FIREBASE_* values
-npm run dev
+cp .env.example .env.local   # fill in the values (see below)
+npm run dev                  # frontend on :5173
+node scripts/dev-server.mjs  # real /api functions on :3001 (vite proxies /api)
 ```
+
+`scripts/` also contains clearly-labelled test harnesses and E2E scripts
+(`test-santa-cycle.mjs`, `test-santa-e2e.mjs`, `test-chaos-e2e.mjs`,
+`test-real-blueprint.mjs`). None of them ship to production; the local JSON
+test harness (`local-api.mjs`) is a stand-in used before real credentials
+existed and is never deployed.
 
 ## Firebase setup (one time)
 
 1. Create a project at https://console.firebase.google.com.
-2. **Build -> Firestore Database -> Create database** (production mode).
-3. **Build -> Authentication -> Sign-in method -> enable Anonymous**.
-4. **Project settings -> Your apps -> Web app (`</>`)**: copy the config values
-   (apiKey, authDomain, projectId, messagingSenderId, appId) into `.env.local`
-   as the `VITE_FIREBASE_*` variables, and into Vercel (below).
-5. **Project settings -> Service accounts -> Generate new private key**:
-   use the JSON's `project_id`, `client_email`, `private_key` for the server
-   env vars.
-6. **Firestore -> Rules**: paste the contents of `firestore.rules` and click
-   Publish. Do not leave test-mode rules in place.
+2. **Build → Firestore Database → Create database** (production mode).
+3. **Build → Authentication → Sign-in method → enable Anonymous**.
+4. **Project settings → Your apps → Web app (`</>`)**: the config values go
+   into the `VITE_FIREBASE_*` env vars.
+5. **Project settings → Service accounts → Generate new private key**:
+   the JSON's `project_id`, `client_email`, `private_key` go into the server
+   env vars. Store the key as a single line with literal `\n` for newlines.
+6. **Firestore → Rules**: paste the contents of `firestore.rules` and click
+   Publish. Re-paste whenever `firestore.rules` changes in the repo.
 
-## Deploy: GitHub -> Vercel
+## Environment variables (placeholders — never commit real values)
 
-1. Push this repo to GitHub (never commit `.env.local` or any private key).
-2. https://vercel.com -> Add New -> Project -> Import the GitHub repo.
-3. Framework preset: Vite (auto-detected). Keep default build settings
-   (`npm run build`, output `dist`).
-4. Open **Settings -> Environment Variables** and add:
+Copy `.env.example` to `.env.local` and fill in:
 
-   | Variable | Source |
-   |---|---|
-   | `VITE_FIREBASE_API_KEY` | Firebase web app config |
-   | `VITE_FIREBASE_AUTH_DOMAIN` | Firebase web app config |
-   | `VITE_FIREBASE_PROJECT_ID` | Firebase web app config |
-   | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase web app config |
-   | `VITE_FIREBASE_APP_ID` | Firebase web app config |
-   | `FIREBASE_PROJECT_ID` | service-account JSON `project_id` |
-   | `FIREBASE_CLIENT_EMAIL` | service-account JSON `client_email` |
-   | `FIREBASE_PRIVATE_KEY` | service-account JSON `private_key` (paste the whole `-----BEGIN PRIVATE KEY-----...` string) |
-   | `ILMU_API_BASE`, `ILMU_API_KEY`, `ILMU_MODEL` | ILMU AI API docs |
+| Variable | Source | Used by |
+|---|---|---|
+| `VITE_FIREBASE_API_KEY` | Firebase web config | client (baked at build) |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Firebase web config | client |
+| `VITE_FIREBASE_PROJECT_ID` | Firebase web config | client |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase web config | client |
+| `VITE_FIREBASE_APP_ID` | Firebase web config | client |
+| `FIREBASE_PROJECT_ID` | service-account JSON | `/api` functions |
+| `FIREBASE_CLIENT_EMAIL` | service-account JSON | `/api` functions |
+| `FIREBASE_PRIVATE_KEY` | service-account JSON (single line, `\n` escaped) | `/api` functions |
+| `ILMU_API_BASE` | ILMU AI docs (`https://api.ilmu.ai/v1/chat/completions`) | `/api` AI calls |
+| `ILMU_API_KEY` | ILMU AI key | `/api` AI calls (server-only) |
+| `ILMU_MODEL` | ILMU AI model name | `/api` AI calls |
 
-   `VITE_*` vars are needed at **build** time (Vite bakes them into the client
-   bundle), so add them before the first deploy.
-5. Deploy. Every push to the default branch auto-deploys. Your live URL is
-   `https://<project-name>.vercel.app`.
+On Vercel, set the same variables in **Settings → Environment Variables**.
+`VITE_*` values must be present before the build (redeploy after changing).
 
-To run functions locally the way Vercel does: `npx vercel dev` (needs the env
-vars in `.env.local` plus the server-only ones).
+## Deploy: GitHub → Vercel
 
-## Project layout
+1. Push the repo to GitHub (`.env.local` and service-account keys are
+   gitignored — verify with `git status`).
+2. https://vercel.com → Add New → Project → import the repo (Vite preset).
+3. Add the environment variables above (all environments).
+4. Deploy. Every push to `main` auto-deploys.
+
+## Data model (Firestore)
 
 ```
-api/           serverless functions (AI + privileged writes, Admin SDK)
-src/           React app
-  components/  AsciiBox, Host (kaomoji), Snow, ...
-  constants/   ASCII art (max ~40 columns wide)
-  lib/         firebase init, api client helpers
-firestore.rules  paste into Firebase console
+groups/{inviteCode}            name, eventDate, budget, ownerId, status
+  members/{uid}                nickname, interests, wishlist, food
+  santa/{giverUid}             own mission only (rules-enforced)
+  blueprint/doc                AI-generated plan (server write)
+  chaos/{1..3}                 round doc + submissions/{uid} + votes/{voterUid}
+  leaderboard/doc              server-computed standings
+  announcement/doc             AI farewell + awards
+groupsByUser/{uid}             server-managed user→group map (client: no access)
 ```
 
-## Notes
+## Security notes
 
-- AI runs only in `/api`; the API key never reaches client code.
-- Secret Santa assignments are deterministic code (not AI) and are enforced
-  by Firestore rules: a member can read only their own assignment.
-- Falling snow respects `prefers-reduced-motion`.
+- AI calls run only in `/api`; the API key never reaches the client.
+- All privileged writes (groups, santa, blueprint, chaos rounds, scoring,
+  announcement) go through serverless functions using the Admin SDK.
+- Firestore rules: members read their group's data; santa docs are readable
+  only by their own giver; clients may write only their own member doc,
+  their own chaos submissions (no points fields), and their own vote doc.
+- Only nicknames, interests, wishlists, and food preferences are collected —
+  no emails, IDs, or sensitive data.

@@ -24,7 +24,7 @@ writeFileSync(
     `FIREBASE_PRIVATE_KEY=${escaped}`,
     '',
     `ILMU_API_BASE=https://api.ilmu.ai/v1/chat/completions`,
-    `ILMU_API_KEY=sk-6cd367b22323f5d213a2a6dbb435ea0d0d404ee64ff2bf6e`,
+    `ILMU_API_KEY=<YOUR-ILMU-API-KEY>`,
     `ILMU_MODEL=ilmu-mini-v3.3`,
     '',
   ].join('\n')
