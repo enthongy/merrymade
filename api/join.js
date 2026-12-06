@@ -2,7 +2,7 @@
 // Body: { code, nickname, interests, wishlist, food }
 // Enforces: valid code, no duplicate nickname, group still in 'lobby',
 // and one group per user.
-import { adminDb, requireUid, HttpError, json, errorResponse } from './_lib.js';
+import { adminDb, requireUid, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -22,11 +22,8 @@ export default async function handler(req, res) {
 
     const db = adminDb();
 
-    const existing = await db.collectionGroup('members').where('uid', '==', uid).limit(1).get();
-    if (!existing.empty) {
-      const ref = existing.docs[0].ref;
-      throw new HttpError(409, `already in a group (${ref.parent.parent.id})`);
-    }
+    const existingCode = await findUserGroup(db, uid);
+    if (existingCode) throw new HttpError(409, `already in a group (${existingCode})`);
 
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
@@ -47,6 +44,7 @@ export default async function handler(req, res) {
       owner: false,
       createdAt: Date.now(),
     });
+    await db.doc(`groupsByUser/${uid}`).set({ code, role: 'member' });
 
     return json(res, 200, { ok: true, code });
   } catch (err) {

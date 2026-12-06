@@ -1,6 +1,7 @@
 // Single adapter for ILMU AI calls (server-side only).
-// NOTE: request/response shape is a placeholder pending the real ILMU API
-// docs; adjust callIlmu() here and nowhere else when the format is confirmed.
+// Documented API (docs.ilmu.ai/api/chat-completions): POST {ILMU_API_BASE}
+// with OpenAI-compatible { model, messages, max_tokens }; bearer auth;
+// reply text at choices[0].message.content.
 // Env: ILMU_API_BASE, ILMU_API_KEY, ILMU_MODEL.
 
 const TIMEOUT_MS = 20000; // well under the Vercel maxDuration (60s)
@@ -27,7 +28,7 @@ export async function callIlmu(prompt, { maxTokens = 500 } = {}) {
       },
       body: JSON.stringify({
         model,
-        prompt,
+        messages: [{ role: 'user', content: prompt }],
         max_tokens: maxTokens,
       }),
       signal: controller.signal,
@@ -35,12 +36,16 @@ export async function callIlmu(prompt, { maxTokens = 500 } = {}) {
 
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
-      throw new Error(`ILMU API error ${res.status}${detail ? ': ' + detail.slice(0, 200) : ''}`);
+      let hint = detail.slice(0, 200);
+      try {
+        const j = JSON.parse(detail);
+        hint = j?.error?.message ?? j?.error?.code ?? hint;
+      } catch { /* keep raw */ }
+      throw new Error(`ILMU API error ${res.status}: ${hint}`);
     }
 
     const data = await res.json();
-    // Placeholder extraction: adapt to the documented response format.
-    const text = data?.result ?? data?.output ?? data?.text ?? data?.content ?? null;
+    const text = data?.choices?.[0]?.message?.content ?? null;
     if (typeof text !== 'string' || !text.trim()) {
       throw new Error('ILMU API returned no text');
     }

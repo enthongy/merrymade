@@ -26,3 +26,4 @@ dist-ssr
 *.firebase-service-account.json
 .local-api-db.json
 .vercel/
+scripts/key-body.txt

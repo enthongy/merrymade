@@ -24,6 +24,13 @@ service cloud.firestore {
       return !('santaDrawn' in groupDoc(code));
     }
 
+    // ---- groupsByUser/{uid} ----
+    // Server-managed mapping of user -> group code. Clients cannot read or
+    // write it; membership resolution goes through /api/status (Admin SDK).
+    match /groupsByUser/{uid} {
+      allow read, write: if false;
+    }
+
     // ---- groups/{inviteCode} ----
     // get() only by members; listing/querying all groups is denied.
     match /groups/{code} {

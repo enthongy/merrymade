@@ -55,6 +55,14 @@ export function json(res, status, body) {
   return res;
 }
 
+// Resolve the group code a user belongs to via groupsByUser/{uid}
+// (top-level map doc written at create/join; avoids a collectionGroup index).
+export async function findUserGroup(db, uid) {
+  const snap = await db.doc(`groupsByUser/${uid}`).get();
+  if (!snap.exists) return null;
+  return snap.data().code ?? null;
+}
+
 export function errorResponse(res, err) {
   const status = err instanceof HttpError ? err.status : 500;
   const message = err instanceof HttpError ? err.message : 'internal error';

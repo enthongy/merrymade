@@ -1,6 +1,6 @@
 // POST /api/groups -- create a group. Body: { name, eventDate, budget, nickname }
 // The creator becomes the owner and first member. Returns { code }.
-import { adminDb, requireUid, inviteCode, HttpError, json, errorResponse } from './_lib.js';
+import { adminDb, requireUid, inviteCode, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -22,12 +22,9 @@ export default async function handler(req, res) {
 
     const db = adminDb();
 
-    // One live group per user: check for an existing membership doc keyed by uid.
-    const existing = await db.collectionGroup('members').where('uid', '==', uid).limit(1).get();
-    if (!existing.empty) {
-      const ref = existing.docs[0].ref; // groups/{code}/members/{uid}
-      throw new HttpError(409, `already in a group (${ref.parent.parent.id})`);
-    }
+    // One live group per user: top-level map doc (no collectionGroup index).
+    const existingCode = await findUserGroup(db, uid);
+    if (existingCode) throw new HttpError(409, `already in a group (${existingCode})`);
 
     // Retry a few times in case of a code collision.
     let code = null;
@@ -53,6 +50,7 @@ export default async function handler(req, res) {
       owner: true,
       createdAt: Date.now(),
     });
+    await db.doc(`groupsByUser/${uid}`).set({ code, role: 'owner' });
 
     return json(res, 200, { ok: true, code });
   } catch (err) {
