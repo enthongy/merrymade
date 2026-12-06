@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AsciiBox from './components/AsciiBox.jsx';
 import Host from './components/Host.jsx';
 import Loading from './components/Loading.jsx';
+import MusicPlayer from './components/MusicPlayer.jsx';
 import Snow from './components/Snow.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LobbyPage from './pages/LobbyPage.jsx';
@@ -88,7 +89,8 @@ export default function App() {
       <div className="app">
         <div className="topbar">
           <span>merrymade v0.1</span>
-          <div>
+          <div className="topbar-right">
+            <MusicPlayer />
             {import.meta.env.DEV && (
               <button onClick={switchSession}>[ new session ]</button>
             )}

@@ -180,3 +180,14 @@ a { color: var(--accent-gold); }
 .member-list .prompt { color: var(--green-dim); }
 
 .accent-gold { color: var(--accent-gold); }
+
+/* Music player (topbar) */
+.topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.music { display: inline-flex; align-items: center; gap: 0.4rem; }
+.music button {
+  background: none; border: none; color: var(--green-dim);
+  font-family: var(--font); cursor: pointer; font-size: 0.85rem;
+}
+.music-volume { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--green-dim); font-size: 0.8rem; }
+.music-volume input[type='range'] { width: 4.5rem; }
+.now-playing { color: var(--green-dim); font-size: 0.75rem; }
