@@ -54,3 +54,17 @@ export function watchGroup(code, cb) {
 
   return () => unsubs.forEach((u) => u());
 }
+
+// Realtime: listen to the group's blueprint doc (groups/{code}/blueprint/doc).
+// cb(blueprint | null); returns unsubscribe.
+export function watchBlueprint(code, cb) {
+  if (initError) {
+    cb(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'groups', code, 'blueprint', 'doc'),
+    (snap) => cb(snap.exists ? snap.data() : null),
+    () => cb(null)
+  );
+}

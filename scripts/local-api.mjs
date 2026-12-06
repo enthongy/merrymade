@@ -153,3 +153,6 @@ server.listen(PORT, () => {
   console.log(`[local-api] TEST HARNESS on http://127.0.0.1:${PORT}/api (data: ${DB_FILE})`);
   console.log('[local-api] needs VITE_FIREBASE_PROJECT_ID in env for token audience check (informational only)');
 });
+// (blueprint endpoint intentionally NOT implemented in this harness: it must
+// only ever run against the real ILMU API. UI tests will exercise its error
+// state: the harness returns 503 so the client shows the terminal error UI.)

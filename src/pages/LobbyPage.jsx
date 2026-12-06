@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AsciiBox from '../components/AsciiBox.jsx';
+import Blueprint from '../components/Blueprint.jsx';
 import Loading from '../components/Loading.jsx';
 import Host from '../components/Host.jsx';
 import { watchGroup } from '../lib/session.js';
@@ -32,7 +33,6 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const me = members.find((m) => m.uid === uid);
   const isOwner = me?.owner || group.ownerId === uid;
   const locked = group.status === 'drawn';
-
   async function lockGroup() {
     setBusy(true);
     setError(null);
@@ -56,6 +56,8 @@ export default function LobbyPage({ code, uid, onLeft }) {
               : `${members.length} elves in the lobby. waiting for everyone...`
         }
       />
+
+      <Blueprint code={code} isOwner={isOwner} />
 
       <AsciiBox title={`group: ${group.name}`}>
         <p>invite code: <span className="accent-gold">{code}</span></p>
@@ -90,7 +92,6 @@ export default function LobbyPage({ code, uid, onLeft }) {
         </AsciiBox>
       )}
 
-      {locked && <p className="loading">secret santa: milestone 4<span className="cursor" /></p>}
-    </>
+      {locked && <p className="loading">secret santa: milestone 4<span className="cursor" /></p>}    </>
   );
 }
