@@ -1,7 +1,7 @@
 // POST /api/chaos/start -- owner only. Opens ONE challenge at a time from the
 // saved blueprint (no AI call). Body: { code, n } where n is 1-based challenge
 // index. Writes groups/{code}/chaos/{n}: { title, description, type, status:'open' }.
-import { adminDb, requireUid, HttpError, json, errorResponse } from '../_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse } from '../_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     if (!code) throw new HttpError(400, 'invite code required');
     if (!Number.isInteger(n) || n < 1 || n > 3) throw new HttpError(400, 'round must be 1..3');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

@@ -2,7 +2,7 @@
 // Input: { code }. The giver is the authenticated caller; recipient is read
 // from their santa doc (server-side, so no cross-member access possible).
 // Returns 3 gift ideas within the group budget; saved to the giver's santa doc.
-import { adminDb, requireUid, HttpError, json, errorResponse, findUserGroup } from '../_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse, findUserGroup } from '../_lib.js';
 import { ilmuConfigured, callIlmu } from '../ilmu.js';
 
 export default async function handler(req, res) {
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     if (!code) throw new HttpError(400, 'invite code required');
     if (!ilmuConfigured()) throw new HttpError(503, 'AI not configured on server (ILMU_* env vars)');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

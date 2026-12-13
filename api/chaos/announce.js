@@ -2,7 +2,7 @@
 // leaderboard + winning answers, returns a funny 2-3 line kaomoji announcement
 // plus one playful award title per member. Validated, retry once, saved to
 // groups/{code}/announcement. On failure the owner can retry (never faked).
-import { adminDb, requireUid, HttpError, json, errorResponse } from '../_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse } from '../_lib.js';
 import { ilmuConfigured, callIlmu } from '../ilmu.js';
 
 export default async function handler(req, res) {
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     if (!code) throw new HttpError(400, 'invite code required');
     if (!ilmuConfigured()) throw new HttpError(503, 'AI not configured on server (ILMU_* env vars)');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

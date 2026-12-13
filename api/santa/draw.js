@@ -2,7 +2,7 @@
 // random single-cycle assignment, no self-assignment, optional exclusion
 // pairs validated up-front. Idempotent: re-draw after a draw is an error.
 // Writes groups/{code}/santa/{giverUid} + sets group status 'drawn' (locks joins).
-import { adminDb, requireUid, HttpError, json, errorResponse, findUserGroup } from '../_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse, findUserGroup } from '../_lib.js';
 
 const MAX_SHUFFLE_ATTEMPTS = 200;
 
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     const code = str(body?.code).trim().toUpperCase();
     if (!code) throw new HttpError(400, 'invite code required');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

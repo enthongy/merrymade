@@ -1,5 +1,5 @@
 // POST /api/lock -- owner locks the group: status -> 'drawn' (no more joins).
-import { adminDb, requireUid, HttpError, json, errorResponse } from './_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     const code = str(body?.code).trim().toUpperCase();
     if (!code) throw new HttpError(400, 'invite code required');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

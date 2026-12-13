@@ -2,7 +2,7 @@
 // party request; falls back to the group's stored request if omitted).
 // Reads member data from Firestore, asks ILMU AI for a JSON blueprint,
 // validates, retries once, rate-limits, saves to groups/{code}/blueprint.
-import { adminDb, requireUid, HttpError, json, errorResponse } from './_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse } from './_lib.js';
 import { ilmuConfigured, callIlmu } from './ilmu.js';
 
 const RATE_LIMIT_MS = 60 * 1000; // 1 regeneration per minute per group
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     if (!code) throw new HttpError(400, 'invite code required');
     if (!ilmuConfigured()) throw new HttpError(503, 'AI not configured on server (ILMU_* env vars)');
 
-    const db = adminDb();
+    const db = await getDb();
     const groupRef = db.doc(`groups/${code}`);
     const groupSnap = await groupRef.get();
     if (!groupSnap.exists) throw new HttpError(404, 'invalid invite code');

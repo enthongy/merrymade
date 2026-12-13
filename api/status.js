@@ -1,11 +1,11 @@
 // GET /api/status -- resolve the caller's current group + own member profile.
-import { adminDb, requireUid, json, errorResponse, HttpError, findUserGroup } from './_lib.js';
+import { getDb, requireUid, json, errorResponse, HttpError, findUserGroup } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
     if (req.method !== 'GET') throw new HttpError(405, 'method not allowed');
     const { uid } = await requireUid(req);
-    const db = adminDb();
+    const db = await getDb();
 
     const code = await findUserGroup(db, uid);
     if (!code) return json(res, 200, { ok: true, code: null, member: null });

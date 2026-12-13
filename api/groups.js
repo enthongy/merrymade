@@ -1,6 +1,6 @@
 // POST /api/groups -- create a group. Body: { name, eventDate, budget, nickname }
 // The creator becomes the owner and first member. Returns { code }.
-import { adminDb, requireUid, inviteCode, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
+import { getDb, requireUid, inviteCode, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     if (!nickname) throw new HttpError(400, 'nickname required');
     if (nickname.length > 20) throw new HttpError(400, 'nickname too long (max 20)');
 
-    const db = adminDb();
+    const db = await getDb();
 
     // One live group per user: top-level map doc (no collectionGroup index).
     const existingCode = await findUserGroup(db, uid);

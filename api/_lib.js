@@ -1,29 +1,29 @@
 // Shared helpers for /api serverless functions (server-only, never bundled to client).
-import { initializeApp, cert } from 'firebase-admin/app';
-import { getAuth as getAdminAuth } from 'firebase-admin/auth';
-import { getFirestore as getAdminDb } from 'firebase-admin/firestore';
+// firebase-admin is loaded lazily inside admin(): static ESM imports of the
+// CJS package crashed at boot on Vercel's function bundler, while dynamic
+// imports work (verified via /api/health staged diagnostic).
 
 let _app = null;
-export function admin() {
-  if (_app) return _app;
+let _auth = null;
+let _db = null;
+
+export async function admin() {
+  if (_app) return { app: _app, auth: _auth, db: _db };
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
   if (!projectId || !clientEmail || !privateKey) {
     throw new Error('server config missing: FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY');
   }
+  const [{ initializeApp, cert }, { getAuth }, { getFirestore }] = await Promise.all([
+    import('firebase-admin/app'),
+    import('firebase-admin/auth'),
+    import('firebase-admin/firestore'),
+  ]);
   _app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
-  return _app;
-}
-
-export function adminAuth() {
-  admin();
-  return getAdminAuth();
-}
-
-export function adminDb() {
-  admin();
-  return getAdminDb();
+  _auth = getAuth(_app);
+  _db = getFirestore(_app);
+  return { app: _app, auth: _auth, db: _db };
 }
 
 // Verify the caller's Firebase ID token from the Authorization header.
@@ -33,9 +33,11 @@ export async function requireUid(req) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) throw new HttpError(401, 'missing auth token');
   try {
-    const decoded = await adminAuth().verifyIdToken(token);
+    const { auth } = await admin();
+    const decoded = await auth.verifyIdToken(token);
     return { uid: decoded.uid };
-  } catch {
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
     throw new HttpError(401, 'invalid auth token');
   }
 }
@@ -69,7 +71,7 @@ export function errorResponse(res, err) {
   return json(res, status, { ok: false, error: message });
 }
 
-// Generate a readable invite code, e.g. SANTA-4K7Q.
+// Generate a readable invite code, e.g. NOEL-4K7Q.
 import { randomBytes } from 'node:crypto';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I,L,O,0,1
 export function inviteCode() {
@@ -77,4 +79,10 @@ export function inviteCode() {
   let s = '';
   for (let i = 0; i < 4; i++) s += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
   return `NOEL-${s}`;
+}
+
+// Convenience accessor mirroring the old adminDb() (async due to lazy init).
+export async function getDb() {
+  const { db } = await admin();
+  return db;
 }

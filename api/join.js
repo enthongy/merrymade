@@ -2,7 +2,7 @@
 // Body: { code, nickname, interests, wishlist, food }
 // Enforces: valid code, no duplicate nickname, group still in 'lobby',
 // and one group per user.
-import { adminDb, requireUid, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
+import { getDb, requireUid, HttpError, json, errorResponse, findUserGroup } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     if (!nickname) throw new HttpError(400, 'nickname required');
     if (nickname.length > 20) throw new HttpError(400, 'nickname too long (max 20)');
 
-    const db = adminDb();
+    const db = await getDb();
 
     const existingCode = await findUserGroup(db, uid);
     if (existingCode) throw new HttpError(409, `already in a group (${existingCode})`);
