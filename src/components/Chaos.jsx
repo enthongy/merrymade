@@ -246,9 +246,12 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint, onCha
           <p className="loading">no scores yet... close a round<span className="cursor" /></p>
         )}
         {isOwner && allClosed && (
-          <button className="btn" onClick={announce} disabled={busy}>
-            {busy ? 'consulting the elves' : announcement ? 're-roll announcement' : 'announce winners'}
-          </button>
+          <>
+            <button className="btn" onClick={announce} disabled={busy}>
+              {busy ? 'consulting the elves' : announcement ? 're-roll announcement' : 'announce winners'}
+            </button>
+            {!announcement && <p className="loading">hint: finish all rounds first — the button only appears then</p>}
+          </>
         )}
       </AsciiBox>
 

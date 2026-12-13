@@ -11,6 +11,7 @@ export default function Blueprint({ code, isOwner }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [request, setRequest] = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     const unsub = watchBlueprint(code, (bp) => {
@@ -34,7 +35,13 @@ export default function Blueprint({ code, isOwner }) {
   }
 
   if (!loaded) return <Loading text="checking for a blueprint" />;
-  if (busy) return <Loading text="generating" />;
+  if (busy) {
+    return isOwner ? (
+      <Loading text="generating" />
+    ) : (
+      <Loading text="the host is planning" />
+    );
+  }
 
   return (
     <>
@@ -64,7 +71,12 @@ export default function Blueprint({ code, isOwner }) {
         </AsciiBox>
       ) : (
         <AsciiBox title="blueprint">
-          <p className="loading">no blueprint yet... ask the AI host to plan your party</p>
+          <p className="loading">
+            {isOwner
+              ? 'no blueprint yet... ask the AI host to plan your party'
+              : 'no plan yet... waiting for the host to plan the party'}
+            <span className="cursor" />
+          </p>
         </AsciiBox>
       )}
 
@@ -83,9 +95,23 @@ export default function Blueprint({ code, isOwner }) {
               </div>
             </div>
           )}
-          <button className="btn" onClick={generate} disabled={busy}>
-            {blueprint ? 'regenerate (1/min)' : 'ask the host to plan'}
-          </button>
+          {confirming ? (
+            <>
+              <p className="error">regenerate? the current plan will be replaced.</p>
+              <div className="actions">
+                <button className="btn btn--red" onClick={generate}>yes, regenerate</button>
+                <button className="btn" onClick={() => setConfirming(false)}>cancel</button>
+              </div>
+            </>
+          ) : (
+            <button
+              className="btn"
+              onClick={() => (blueprint ? setConfirming(true) : generate())}
+              disabled={busy}
+            >
+              {blueprint ? 'regenerate (1/min)' : 'ask the host to plan'}
+            </button>
+          )}
           {error && (
             <p className="error">
               error&gt; {error}

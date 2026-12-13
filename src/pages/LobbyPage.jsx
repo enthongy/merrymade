@@ -156,7 +156,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
       <AsciiBox title="recap">
         <p className="loading">want the highlights reel?<span className="cursor" /></p>
         <button className="btn" onClick={() => setPage('recap')}>
-          open the christmas recap
+          invite friends to the group
         </button>
       </AsciiBox>
 
