@@ -34,14 +34,13 @@ service cloud.firestore {
 
       // ---- members/{uid} ----
       // Readable by signed-in members of the group only.
-      // A user may create only their OWN doc, only before the santa draw
-      // (join lock), and only with their own uid in the payload.
+      // A user may create only their OWN doc (join). Join-after-draw is
+      // enforced server-side in /api/join (Admin SDK).
       match /members/{uid} {
         allow read: if isMember(code);
         allow create: if request.auth != null
           && request.auth.uid == uid
-          && request.resource.data.uid == request.auth.uid
-          && isUnlocked(code);
+          && request.resource.data.uid == request.auth.uid;
         allow update, delete: if false;
       }
 
