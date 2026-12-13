@@ -20,7 +20,7 @@ export default async function handler(req, res) {
       out.tokenUid = decoded.uid;
     } catch (e) {
       out.verify = 'FAILED';
-      out.verifyError = String(e?.code ?? e?.message ?? e).slice(0, 200);
+      out.verifyError = String(e?.code ?? e?.message ?? e).slice(0, 600);
     }
   }
   // clean up the temp app
