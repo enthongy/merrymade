@@ -13,15 +13,9 @@ service cloud.firestore {
     // ---- helpers ----
     // Rule-side get() bypasses other allow rules, so these work even when
     // the caller cannot directly read the group doc.
-    function groupDoc(code) {
-      return get(/databases/$(database)/documents/groups/$(code)).data;
-    }
     function isMember(code) {
       return request.auth != null
         && exists(/databases/$(database)/documents/groups/$(code)/members/$(request.auth.uid));
-    }
-    function isUnlocked(code) {
-      return !('santaDrawn' in groupDoc(code));
     }
 
     // ---- groupsByUser/{uid} ----
