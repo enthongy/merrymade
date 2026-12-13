@@ -1,43 +1,35 @@
-// GET /api/health -- staged diagnostic: finds exactly which import/init step
-// crashes on Vercel. TEMPORARY.
+// GET /api/health -- TEMPORARY: verify a fresh ID token live and show the
+// project id the functions see. Diagnoses 'invalid auth token' on live.
 export default async function handler(req, res) {
-  const steps = [];
-  const tryStep = async (name, fn) => {
-    try {
-      steps.push({ name, result: await fn() ?? 'ok' });
-    } catch (e) {
-      steps.push({ name, error: String(e?.message ?? e).slice(0, 200) });
-    }
-  };
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const header = req.headers['authorization'] || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
 
-  await tryStep('import firebase-admin/app', async () => {
-    await import('firebase-admin/app');
-    return 'imported';
-  });
-  await tryStep('initializeApp+cert', async () => {
-    const { initializeApp, cert } = await import('firebase-admin/app');
-    const pk = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
-    initializeApp({
-      credential: cert({
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: pk,
-      }),
-    });
-    return 'initialized';
-  });
-  await tryStep('import firebase-admin/firestore', async () => {
-    await import('firebase-admin/firestore');
-    return 'imported';
-  });
-  await tryStep('getFirestore+read', async () => {
-    const { getFirestore } = await import('firebase-admin/firestore');
-    const app2 = (await import('firebase-admin/app')).getApps()[0];
-    const snap = await getFirestore(app2).collection('groups').limit(1).get();
-    return `read ok, docs: ${snap.size}`;
-  });
+  const out = { projectId, tokenProvided: Boolean(token) };
+  if (token) {
+    try {
+      const { initializeApp, cert, getApps, deleteApp } = await import('firebase-admin/app');
+      const { getAuth } = await import('firebase-admin/auth');
+      const pk = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+      const app = getApps().length ? getApps()[0] : initializeApp({
+        credential: cert({ projectId, clientEmail: process.env.FIREBASE_CLIENT_EMAIL, privateKey: pk }),
+      });
+      const decoded = await getAuth(app).verifyIdToken(token);
+      out.verify = 'ok';
+      out.tokenAud = decoded.aud;
+      out.tokenUid = decoded.uid;
+    } catch (e) {
+      out.verify = 'FAILED';
+      out.verifyError = String(e?.code ?? e?.message ?? e).slice(0, 200);
+    }
+  }
+  // clean up the temp app
+  try {
+    const { getApps, deleteApp } = await import('firebase-admin/app');
+    for (const a of getApps()) await deleteApp(a);
+  } catch { /* ignore */ }
 
   res.statusCode = 200;
   res.setHeader('content-type', 'application/json');
-  res.end(JSON.stringify({ ok: true, node: process.version, steps }, null, 1));
+  res.end(JSON.stringify({ ok: true, ...out }));
 }
