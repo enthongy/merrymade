@@ -231,7 +231,12 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint, onCha
                         vote {myVote === m.uid ? '[x] ' : ''}{m.nickname}
                       </button>
                     ))}
-                  {myVote && <p className="loading">your vote is locked in — the owner scores when closing</p>}
+                  {myVote && <p className="loading">your vote is locked in</p>}
+                  {isOwner && (
+                    <button className="btn" onClick={() => closeRound(n)} disabled={busy}>
+                      score round {n} now (count latest votes)
+                    </button>
+                  )}
                 </>
               )}
             </div>

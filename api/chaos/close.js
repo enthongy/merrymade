@@ -24,8 +24,6 @@ export default async function handler(req, res) {
     const roundRef = groupRef.collection('chaos').doc(String(n));
     const roundSnap = await roundRef.get();
     if (!roundSnap.exists) throw new HttpError(404, `round ${n} not started`);
-    if (roundSnap.data().status === 'closed') throw new HttpError(409, `round ${n} already closed`);
-
     const membersSnap = await groupRef.collection('members').get();
     const memberUids = new Set(membersSnap.docs.map((d) => d.id));
 
@@ -65,8 +63,11 @@ export default async function handler(req, res) {
 
     await db.runTransaction(async (tx) => {
       const fresh = await tx.get(roundRef);
-      if (fresh.data().status === 'closed') throw new HttpError(409, `round ${n} already closed`);
-      tx.update(roundRef, { status: 'closed', closedAt: Date.now() });
+      // First call closes the round; later calls re-score (vote points may
+      // have arrived after close -- the UI collects votes once closed).
+      if (fresh.data().status !== 'closed') {
+        tx.update(roundRef, { status: 'closed', closedAt: Date.now() });
+      }
       tx.set(groupRef.collection('leaderboard').doc('doc'), {
         standings,
         updatedAt: Date.now(),

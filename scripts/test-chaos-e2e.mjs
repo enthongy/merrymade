@@ -117,7 +117,7 @@ check('non-member vote denied 403 (rules)', strangerVote.status === 403, `got ${
 // close + score
 check('non-owner close rejected 403', (await call(m2.token, 'chaos/close', { code, n: 1 })).status === 403);
 check('owner close ok', (await call(owner.token, 'chaos/close', { code, n: 1 })).status === 200);
-check('re-close rejected 409', (await call(owner.token, 'chaos/close', { code, n: 1 })).status === 409);
+check('re-close allowed 200 (re-score for late votes)', (await call(owner.token, 'chaos/close', { code, n: 1 })).status === 200);
 
 // expected: alice 10(submit) + 0 votes(bob voted alice BUT alice overwrote her
 // own vote to carol -- overwrite affects only alice's vote; bob's vote for
