@@ -16,6 +16,23 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const [error, setError] = useState(null);
   const [exclusions, setExclusions] = useState('');
   const [page, setPage] = useState('lobby');
+  const [copied, setCopied] = useState(false);
+
+  async function shareInvite() {
+    const url = `${window.location.origin}/?join=${code}`;
+    const text = `Join our christmas party on MERRYMADE! Invite code: ${code} -> ${url}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'MERRYMADE invite', text, url });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }
+    } catch {
+      // user cancelled share; ignore
+    }
+  }
 
   useEffect(() => {
     const unsub = watchGroup(code, (data) => setState({ loading: false, ...data }));
@@ -82,6 +99,13 @@ export default function LobbyPage({ code, uid, onLeft }) {
         <p>event date: {group.eventDate}</p>
         <p>gift budget: ${group.budget} per person</p>
         <p>status: {locked ? 'locked (drawn)' : 'lobby - open to joins'}</p>
+        {!locked && (
+          <div className="actions">
+            <button className="btn" onClick={shareInvite}>
+              {copied ? 'copied!' : 'copy invite'}
+            </button>
+          </div>
+        )}
       </AsciiBox>
 
       <AsciiBox title={`members (${members.length})`}>
