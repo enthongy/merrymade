@@ -17,6 +17,7 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
   const [error, setError] = useState(null);
   const [answers, setAnswers] = useState({}); // n -> text
   const [votes, setVotes] = useState({}); // n -> forUid
+  const [counts, setCounts] = useState({}); // n -> { subs, votes }
 
   useEffect(() => {
     if (!code) return undefined;
@@ -32,6 +33,23 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
         () => setRounds((prev) => ({ ...(prev ?? {}), [n]: null }))
       )
     );
+    // realtime submission + vote counts per round (for X of N indicators)
+    for (const n of [1, 2, 3]) {
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'groups', code, 'chaos', String(n), 'submissions'),
+          (snap) => setCounts((c) => ({ ...c, [n]: { ...(c[n] ?? {}), subs: snap.size } })),
+          () => {}
+        )
+      );
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'groups', code, 'chaos', String(n), 'votes'),
+          (snap) => setCounts((c) => ({ ...c, [n]: { ...(c[n] ?? {}), votes: snap.size } })),
+          () => {}
+        )
+      );
+    }
     unsubs.push(
       onSnapshot(
         doc(db, 'groups', code, 'leaderboard', 'doc'),
@@ -160,8 +178,11 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
               <p className="loading">{round.description}</p>
               {open && (
                 <>
+                  <p className="loading">
+                    {counts[n]?.subs ?? 0} of {members.length} submitted · votes open after close
+                  </p>
                   <Field
-                    label={`your answer (max 200 chars)`}
+                    label="your answer (max 200 chars)"
                     value={answers[n] ?? ''}
                     onChange={(e) => setAnswers((a) => ({ ...a, [n]: e.target.value }))}
                     maxLength={200}
@@ -171,15 +192,22 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
                     submit answer
                   </button>
                   {isOwner && (
-                    <button className="btn btn--red" onClick={() => closeRound(n)} disabled={busy}>
-                      close round {n} + score
-                    </button>
+                    <>
+                      <button className="btn btn--red" onClick={() => closeRound(n)} disabled={busy}>
+                        close round {n} + score
+                      </button>
+                      {(counts[n]?.votes ?? 0) >= members.length && (
+                        <p className="loading">everyone has voted — safe to close!</p>
+                      )}
+                    </>
                   )}
                 </>
               )}
               {!open && (
                 <>
-                  <p className="loading">voting: pick your favourite (not your own)</p>
+                  <p className="loading">
+                    &gt; vote for your favourite answer (not your own) — {counts[n]?.votes ?? 0} of {members.length} voted
+                  </p>
                   {members
                     .filter((m) => m.uid !== uid)
                     .map((m) => (
@@ -192,7 +220,7 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
                         vote {myVote === m.uid ? '[x] ' : ''}{m.nickname}
                       </button>
                     ))}
-                  {myVote && <p className="loading">your vote is locked in</p>}
+                  {myVote && <p className="loading">your vote is locked in — the owner scores when closing</p>}
                 </>
               )}
             </div>
