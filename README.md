@@ -85,6 +85,10 @@ On Vercel, set the same variables in **Settings → Environment Variables**.
 
 ## Deploy: GitHub → Vercel
 
+**Important:** `package.json` pins Node 22 (`engines`) and overrides
+`jwks-rsa`'s `jose` to v5 (CJS) — both are required or /api functions
+crash on Vercel with ERR_REQUIRE_ESM. Don't remove them.
+
 1. Push the repo to GitHub (`.env.local` and service-account keys are
    gitignored — verify with `git status`).
 2. https://vercel.com → Add New → Project → import the repo (Vite preset).
@@ -104,6 +108,14 @@ groups/{inviteCode}            name, eventDate, budget, ownerId, status
 groupsByUser/{uid}             server-managed user→group map (client: no access)
 ```
 
+## Chaos voting flow
+
+The owner opens a round → members submit answers → the owner closes the
+round → members then vote ("vote for your favourite, not your own").
+Vote points are computed when the owner presses **"score round N now
+(count latest votes)"** on the closed round — press it again after
+everyone has voted so the +5s land on the leaderboard.
+
 ## Security notes
 
 - AI calls run only in `/api`; the API key never reaches the client.
@@ -114,3 +126,6 @@ groupsByUser/{uid}             server-managed user→group map (client: no acces
   their own chaos submissions (no points fields), and their own vote doc.
 - Only nicknames, interests, wishlists, and food preferences are collected —
   no emails, IDs, or sensitive data.
+- **firestore.rules must be pasted into the Firebase console**
+  (Firestore → Rules → Publish) and re-pasted whenever the repo copy
+  changes — rules are not deployed automatically.
