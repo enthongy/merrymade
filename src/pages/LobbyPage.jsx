@@ -63,6 +63,20 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const isOwner = me?.owner || group.ownerId === uid;
   const locked = group.status === 'drawn';
 
+  // Host line reacts to group state (drawn, round opened/closed, announcement).
+  const [chaosState, setChaosState] = useState(null);
+  const hostLine = !locked
+    ? members.length === 1
+      ? 'you made a group! share the invite code below with friends.'
+      : `${members.length} elves in the lobby. waiting for everyone...`
+    : chaosState?.hasAnnouncement
+      ? 'the winners are announced! check the recap for your award.'
+      : chaosState?.anyOpen
+        ? `round ${chaosState.openRound} is live! submit your answer, then vote when it closes.`
+        : chaosState?.allClosed
+          ? 'all rounds closed! ready for the grand announcement...'
+          : 'the draw is done! check your secret mission below. ho ho ho.';
+
   async function lockGroup() {
     setBusy(true);
     setError(null);
@@ -82,15 +96,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
 
   return (
     <>
-      <Host
-        line={
-          locked
-            ? 'the draw is done! check your secret mission below. ho ho ho.'
-            : members.length === 1
-              ? 'you made a group! share the invite code below with friends.'
-              : `${members.length} elves in the lobby. waiting for everyone...`
-        }
-      />
+      <Host line={hostLine} />
 
       <Blueprint code={code} isOwner={isOwner} />
 
@@ -145,7 +151,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
 
       {locked && <SantaMission code={code} uid={uid} budget={group.budget} />}
 
-      <Chaos code={code} uid={uid} members={members} isOwner={isOwner} hasBlueprint={hasBlueprint} />
+      <Chaos code={code} uid={uid} members={members} isOwner={isOwner} hasBlueprint={hasBlueprint} onChaosState={setChaosState} />
 
       <AsciiBox title="recap">
         <p className="loading">want the highlights reel?<span className="cursor" /></p>

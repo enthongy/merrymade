@@ -9,7 +9,7 @@ import { api } from '../lib/api.js';
 // Christmas Chaos: rounds from the blueprint, submissions, peer voting,
 // code-computed leaderboard (realtime), AI winner announcement.
 // Round doc statuses: (missing) -> 'open' -> 'closed'.
-export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
+export default function Chaos({ code, uid, members, isOwner, hasBlueprint, onChaosState }) {
   const [rounds, setRounds] = useState(undefined); // undefined = loading
   const [standings, setStandings] = useState(null);
   const [announcement, setAnnouncement] = useState(undefined);
@@ -80,6 +80,12 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint }) {
   const nickByUid = new Map(members.map((m) => [m.uid, m.nickname]));
   const anyOpen = Object.values(rounds).some((r) => r?.status === 'open');
   const allClosed = [1, 2, 3].every((n) => rounds[n]?.status === 'closed');
+  const openRound = [1, 2, 3].find((n) => rounds[n]?.status === 'open') ?? null;
+
+  // Let the lobby host react to chaos state (round opened/closed, announcement).
+  useEffect(() => {
+    onChaosState?.({ anyOpen, allClosed, openRound, hasAnnouncement: Boolean(announcement) });
+  }, [anyOpen, allClosed, openRound, announcement, onChaosState]);
 
   async function startRound(n) {
     setBusy(true);
