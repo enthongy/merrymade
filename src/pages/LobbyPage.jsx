@@ -17,6 +17,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const [exclusions, setExclusions] = useState('');
   const [page, setPage] = useState('lobby');
   const [copied, setCopied] = useState(false);
+  const [chaosState, setChaosState] = useState(null);
 
   async function shareInvite() {
     const url = `${window.location.origin}/?join=${code}`;
@@ -64,7 +65,6 @@ export default function LobbyPage({ code, uid, onLeft }) {
   const locked = group.status === 'drawn';
 
   // Host line reacts to group state (drawn, round opened/closed, announcement).
-  const [chaosState, setChaosState] = useState(null);
   const hostLine = !locked
     ? members.length === 1
       ? 'you made a group! share the invite code below with friends.'
