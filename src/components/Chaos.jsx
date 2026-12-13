@@ -67,6 +67,16 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint, onCha
     return () => unsubs.forEach((u) => u());
   }, [code]);
 
+  // Let the lobby host react to chaos state (round opened/closed, announcement).
+  // Self-contained so hook order stays consistent regardless of early returns.
+  useEffect(() => {
+    if (rounds === undefined) return;
+    const anyOpen = Object.values(rounds).some((r) => r?.status === 'open');
+    const allClosed = [1, 2, 3].every((n) => rounds[n]?.status === 'closed');
+    const openRound = [1, 2, 3].find((n) => rounds[n]?.status === 'open') ?? null;
+    onChaosState?.({ anyOpen, allClosed, openRound, hasAnnouncement: Boolean(announcement) });
+  }, [rounds, announcement, onChaosState]);
+
   if (rounds === undefined) return <Loading text="checking chaos rounds" />;
 
   if (!hasBlueprint) {
@@ -81,11 +91,6 @@ export default function Chaos({ code, uid, members, isOwner, hasBlueprint, onCha
   const anyOpen = Object.values(rounds).some((r) => r?.status === 'open');
   const allClosed = [1, 2, 3].every((n) => rounds[n]?.status === 'closed');
   const openRound = [1, 2, 3].find((n) => rounds[n]?.status === 'open') ?? null;
-
-  // Let the lobby host react to chaos state (round opened/closed, announcement).
-  useEffect(() => {
-    onChaosState?.({ anyOpen, allClosed, openRound, hasAnnouncement: Boolean(announcement) });
-  }, [anyOpen, allClosed, openRound, announcement, onChaosState]);
 
   async function startRound(n) {
     setBusy(true);
