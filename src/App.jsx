@@ -11,6 +11,16 @@ import { ensureAuth, initError, auth, signOutAndSignIn } from './lib/firebase.js
 
 const CHARS = ['*', 'o'];
 
+// TEMP diagnostic: surface boot errors in the DOM (remove after deploy fix).
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', (e) => {
+    document.body.setAttribute('data-boot-error', String(e.message).slice(0, 300));
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    document.body.setAttribute('data-boot-rejection', String(e.reason?.message ?? e.reason).slice(0, 300));
+  });
+}
+
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('mm-theme') ?? 'green');
   const [authState, setAuthState] = useState('loading');
