@@ -94,7 +94,7 @@ export default function App() {
             {import.meta.env.DEV && (
               <button onClick={switchSession}>[ new session ]</button>
             )}
-            <button onClick={() => setTheme(theme === 'green' ? 'paper' : 'green')}>
+            <button onClick={() => setTheme(theme === 'green' ? 'paper' : 'green')} aria-label="toggle color theme">
               [ theme: {theme === 'green' ? 'terminal' : 'paper'} ]
             </button>
           </div>

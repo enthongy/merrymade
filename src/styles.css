@@ -236,3 +236,10 @@ input[type='date']::-webkit-calendar-picker-indicator {
   text-shadow: 0 0 8px rgba(255, 210, 74, 0.35);
 }
 [data-theme='paper'] .invite-code { text-shadow: none; }
+
+/* Visible theme-fitting focus outlines */
+.btn:focus-visible, .music button:focus-visible, .music-step:focus-visible,
+.music-bar:focus-visible, .topbar button:focus-visible {
+  outline: 2px dashed var(--accent-gold);
+  outline-offset: 2px;
+}
