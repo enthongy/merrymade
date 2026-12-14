@@ -87,7 +87,7 @@ export default function HomePage({ onDone }) {
         <AsciiBox title="new group">
           <Field label="group name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
           <Field label="party date" type="date" min={todayISO()} value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
-          <Field label="gift budget (per person)" type="number" min="0" value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <Field label="gift budget (per person)" type="number" min="0" step="1" inputMode="numeric" placeholder="e.g. 20" value={budget} onChange={(e) => setBudget(e.target.value)} />
           <Field label="your nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} />
           <div className="actions">
             <button className="btn" onClick={createGroup} disabled={busy}>
@@ -103,8 +103,8 @@ export default function HomePage({ onDone }) {
       {mode === 'join' && (
         <AsciiBox title="join group">
           <Field label="invite code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="NOEL-XXXX" maxLength={12} />
-          <Field label="nickname" value={joinNickname} onChange={(e) => setJoinNickname(e.target.value)} maxLength={20} />
-          <Field label="interests (comma separated)" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder="coffee, board games, sci-fi" />
+          <Field label="nickname" value={joinNickname.trim()} onChange={(e) => setJoinNickname(e.target.value)} maxLength={20} />
+          <Field label="interests (comma separated — helps gift ideas)" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder="coffee, board games, sci-fi" />
           <Field label="gift wishlist" textarea rows={3} value={wishlist} onChange={(e) => setWishlist(e.target.value)} maxLength={300} placeholder="things you'd love to receive" />
           <Field label="food preference" value={food} onChange={(e) => setFood(e.target.value)} maxLength={100} placeholder="vegetarian, no nuts, ..." />
           <div className="actions">
