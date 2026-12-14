@@ -215,3 +215,15 @@ input[type='date'] { color-scheme: dark; }
 input[type='date']::-webkit-calendar-picker-indicator {
   cursor: pointer; opacity: 0.8;
 }
+
+/* Mobile: prevent horizontal spill, stack topbar, bigger text */
+@media (max-width: 480px) {
+  body { overflow-x: hidden; }
+  .app { padding: 0.75rem; }
+  :root { --ascii-size: clamp(0.5rem, 2.4vw, 0.9rem); }
+  body { font-size: 1.05rem; }
+  .topbar { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+  .topbar-right { flex-wrap: wrap; width: 100%; }
+  pre.ascii { max-width: 100%; }
+  .ascii-box .content { margin: 0 0.4rem; }
+}
