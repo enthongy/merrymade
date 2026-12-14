@@ -208,3 +208,10 @@ a { color: var(--accent-gold); }
 .seg.on { color: var(--green); }
 .seg.off { color: var(--green-dim); opacity: 0.55; }
 .now-playing { color: var(--green-dim); font-size: 0.75rem; }
+
+/* Native date picker in terminal colors */
+input[type='date'] { color-scheme: dark; }
+[data-theme='paper'] input[type='date'] { color-scheme: light; }
+input[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer; opacity: 0.8;
+}

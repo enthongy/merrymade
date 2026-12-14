@@ -5,6 +5,13 @@ import Loading from '../components/Loading.jsx';
 import Host from '../components/Host.jsx';
 import { api } from '../lib/api.js';
 
+// Today's date as YYYY-MM-DD (local time) for the date input's min.
+function todayISO() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 export default function HomePage({ onDone }) {
   const [mode, setMode] = useState(null); // null | 'create' | 'join'
   const [busy, setBusy] = useState(false);
@@ -79,7 +86,7 @@ export default function HomePage({ onDone }) {
       {mode === 'create' && (
         <AsciiBox title="new group">
           <Field label="group name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-          <Field label="event date (YYYY-MM-DD)" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+          <Field label="party date" type="date" min={todayISO()} value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           <Field label="gift budget (per person)" type="number" min="0" value={budget} onChange={(e) => setBudget(e.target.value)} />
           <Field label="your nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} />
           <div className="actions">
