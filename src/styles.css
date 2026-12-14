@@ -227,3 +227,12 @@ input[type='date']::-webkit-calendar-picker-indicator {
   pre.ascii { max-width: 100%; }
   .ascii-box .content { margin: 0 0.4rem; }
 }
+
+/* The invite code is the share centerpiece -- make it pop */
+.invite-code {
+  color: var(--accent-gold);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  text-shadow: 0 0 8px rgba(255, 210, 74, 0.35);
+}
+[data-theme='paper'] .invite-code { text-shadow: none; }

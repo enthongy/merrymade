@@ -68,7 +68,7 @@ export default function RecapPage({ code, group, members, onBackToLobby }) {
       <AsciiBox title="the party">
         <p>plan: <span className="accent-gold">{blueprint?.groupTitle ?? '(no blueprint)'}</span></p>
         <p>event date: {group.eventDate} · budget: ${group.budget}</p>
-        <p>invite code: <span className="accent-gold">{code}</span></p>
+        <p>invite code: <span className="invite-code">{code}</span></p>
       </AsciiBox>
 
       <AsciiBox title="final leaderboard">

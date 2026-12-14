@@ -101,7 +101,7 @@ export default function LobbyPage({ code, uid, onLeft }) {
       <Blueprint code={code} isOwner={isOwner} />
 
       <AsciiBox title={`group: ${group.name}`}>
-        <p>invite code: <span className="accent-gold">{code}</span></p>
+        <p>invite code: <span className="invite-code">{code}</span></p>
         <p>event date: {group.eventDate}</p>
         <p>gift budget: ${group.budget} per person</p>
         <p>status: {locked ? 'locked (drawn)' : 'lobby - open to joins'}</p>
